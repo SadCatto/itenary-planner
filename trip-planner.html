@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wanderplan – Trip Itinerary & Budget Planner</title>
+<meta name="claude:search" content="An interactive trip itinerary planner. Build a day-by-day timeline of stops, tick them off as you go, track spending against a budget with a flying plane progress bar, split costs per traveller, and keep a packing checklist. Comes with a sample Goa trip. Similar to a travel planner or trip budget tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f4f6;--card:#fff;--ink:#12263a;--mute:#5b7183;--line:#c9dde3;--sun:#ffc93c;--lag:#139a93;--pink:#e8457c;--stay:#7a5cff;--food:#ff8a3d;--sights:#139a93;--travel:#2f80ed;--fun:#e8457c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1c27;--card:#142a39;--ink:#eaf4f7;--mute:#9bb2c0;--line:#27445a}}
+:root[data-theme="dark"]{--bg:#0d1c27;--card:#142a39;--ink:#eaf4f7;--mute:#9bb2c0;--line:#27445a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2,.disp{font-family:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;letter-spacing:-.02em}
+.wrap{max-width:820px;margin:0 auto;padding:16px 16px 60px}
+.hero{background:var(--ink);color:#eaf4f7;border-radius:28px 28px 28px 6px;padding:22px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:var(--sun);opacity:.95}
+.hero input{background:transparent;border:0;border-bottom:2px dashed #5b7a8d;color:inherit;font:800 clamp(28px,6vw,44px)/1.1 "Bricolage Grotesque",sans-serif;width:100%;padding:2px 0;position:relative;z-index:1}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;position:relative;z-index:1}
+.facts label{font-size:13px;color:#9bb2c0;display:flex;flex-direction:column;gap:2px}
+.facts input{font:500 15px "DM Sans",sans-serif;border:1px solid #3a586c;border-radius:10px;padding:7px 10px;background:#0f2331;color:#eaf4f7;width:140px}
+.count{margin-left:auto;align-self:flex-end;background:var(--sun);color:#12263a;border-radius:14px;padding:8px 14px;font-weight:700;text-align:center;min-width:110px}
+.tabs{display:flex;gap:6px;margin:18px 0 14px;background:var(--card);padding:6px;border-radius:999px;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;color:var(--mute);font:700 15px "DM Sans",sans-serif;padding:10px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.day{flex:0 0 auto;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:8px 14px;cursor:pointer;text-align:left;font:500 14px "DM Sans",sans-serif}
+.day b{display:block;font:800 16px "Bricolage Grotesque",sans-serif}
+.day[aria-pressed="true"]{border-color:var(--ink);background:var(--sun);color:#12263a}
+.day.add{border-style:dashed;color:var(--mute)}
+.dayhead{display:flex;justify-content:space-between;align-items:end;margin:14px 2px 8px;gap:10px;flex-wrap:wrap}
+.dayhead h2{margin:0;font-size:26px}.mute{color:var(--mute);font-size:14px}
+.tl{list-style:none;margin:0;padding:0 0 0 6px;position:relative}
+.tl:before{content:"";position:absolute;left:22px;top:12px;bottom:12px;border-left:3px dashed var(--line)}
+.stop{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;position:relative}
+.dot{flex:0 0 34px;height:34px;border-radius:50%;border:3px solid var(--bg);background:var(--cc);display:grid;place-items:center;font-size:16px;cursor:pointer;padding:0;z-index:1}
+.stop.done .dot{filter:grayscale(1);opacity:.6}
+.stop.done .t{text-decoration:line-through;opacity:.6}
+.sc{flex:1;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--cc);border-radius:6px 18px 18px 6px;padding:10px 14px;display:flex;gap:10px;align-items:center}
+.sc .t{font-weight:700}.sc .m{font-size:13px;color:var(--mute)}
+.cost{margin-left:auto;font:800 16px "Bricolage Grotesque",sans-serif;white-space:nowrap}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;padding:4px 6px;border-radius:8px}
+.form{display:grid;grid-template-columns:90px 1fr 120px 110px auto;gap:8px;margin-top:14px;background:var(--card);border:1px dashed var(--mute);border-radius:18px;padding:12px}
+.form input,.form select,.pk input{font:500 15px "DM Sans",sans-serif;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--bg);color:var(--ink);min-width:0;width:100%}
+.btn{border:0;background:var(--pink);color:#fff;font:700 15px "DM Sans",sans-serif;border-radius:12px;padding:9px 16px;cursor:pointer}
+.btn.ghost{background:none;color:var(--mute);border:1px solid var(--line)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
+.big{font:800 clamp(34px,8vw,52px)/1 "Bricolage Grotesque",sans-serif}
+.track{position:relative;height:16px;border-radius:99px;background:var(--line);margin:30px 0 10px}
+.fill{height:100%;border-radius:99px;background:var(--lag);transition:width .5s}
+.fill.over{background:var(--pink)}
+.plane{position:absolute;top:-22px;font-size:24px;transition:left .5s;transform:translateX(-50%)}
+.row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:15px}
+.row .n{width:84px}.row .bar{flex:1;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--cc);border-radius:99px}
+.row .v{width:80px;text-align:right;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pk{display:flex;gap:8px;margin-top:12px}
+.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item input[type=checkbox]{width:22px;height:22px;accent-color:var(--lag)}
+.item.on span{text-decoration:line-through;color:var(--mute)}.item span{flex:1}
+.note{background:var(--sun);color:#12263a;border-radius:14px;padding:10px 14px;font-weight:500;margin-top:10px}
+@media(max-width:640px){.form{grid-template-columns:1fr 1fr}.form input:nth-child(2){grid-column:1/-1;order:-1}.grid2{grid-template-columns:1fr}.count{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <input id="title" aria-label="Trip name" maxlength="40">
+    <div class="facts">
+      <label>Starts<input id="start" type="date"></label>
+      <label>Budget (₹)<input id="budget" type="number" min="0" step="500"></label>
+      <label>Travellers<input id="ppl" type="number" min="1" max="30" style="width:90px"></label>
+      <div class="count" id="count"></div>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="plan" aria-selected="true">Itinerary</button>
+    <button role="tab" data-t="money" aria-selected="false">Budget</button>
+    <button role="tab" data-t="pack" aria-selected="false">Packing</button>
+  </nav>
+  <main id="view"></main>
+  <p style="text-align:center;margin-top:24px"><button class="btn ghost" id="reset">Reset to sample trip</button></p>
+</div>
+<script>
+const CATS={stay:['Stay','🏨'],food:['Food','🍛'],sights:['Sights','🏖️'],travel:['Travel','🚌'],fun:['Fun','🎉']};
+const sample=()=>({title:'Goa with the gang',start:new Date(Date.now()+12*864e5).toISOString().slice(0,10),budget:40000,ppl:4,day:0,tab:'plan',
+days:[
+{n:'Arrival & Baga vibes',s:[{t:'09:00',w:'Train to Madgaon',c:'travel',$:3200},{t:'13:00',w:'Check in at beach hostel',c:'stay',$:4500},{t:'14:30',w:'Fish thali lunch',c:'food',$:1400},{t:'17:30',w:'Baga Beach sunset',c:'sights',$:0},{t:'21:00',w:'Shack dinner & music',c:'fun',$:2200}]},
+{n:'North Goa forts',s:[{t:'08:30',w:'Scooter rental',c:'travel',$:1600},{t:'10:00',w:'Aguada Fort',c:'sights',$:300},{t:'13:00',w:'Pao bhaji at Anjuna',c:'food',$:900},{t:'16:00',w:'Chapora Fort at golden hour',c:'sights',$:0},{t:'20:00',w:'Flea market stroll',c:'fun',$:1500}]},
+{n:'Old Goa & chill',s:[{t:'09:30',w:'Basilica of Bom Jesus',c:'sights',$:0},{t:'12:30',w:'Café lunch in Panjim',c:'food',$:1800},{t:'16:00',w:'River cruise',c:'fun',$:2400},{t:'19:30',w:'Goan seafood feast',c:'food',$:3200}]},
+{n:'South Goa & home',s:[{t:'08:00',w:'Palolem Beach kayaking',c:'fun',$:2000},{t:'12:00',w:'Beach brunch',c:'food',$:1500},{t:'16:00',w:'Train home',c:'travel',$:3200}]}],
+pack:[['Sunscreen',0],['Power bank',0],['Swimwear',0],['Flip-flops',0],['Valid ID',0],['Train tickets',0],['Sunglasses',0]]});
+let S;try{S=JSON.parse(localStorage.getItem('wp1'))}catch(e){}
+if(!S||!S.days)S=sample();
+const save=()=>{try{localStorage.setItem('wp1',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const cv=c=>`var(--${c})`;
+const total=()=>S.days.reduce((a,d)=>a+d.s.reduce((b,x)=>b+x.$,0),0);
+function dateOf(i){if(!S.start)return'';const d=new Date(S.start+'T00:00');d.setDate(d.getDate()+i);return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+function head(){
+  $('title').value=S.title;$('start').value=S.start;$('budget').value=S.budget;$('ppl').value=S.ppl;
+  const n=S.start?Math.ceil((new Date(S.start+'T00:00')-new Date())/864e5):null;
+  $('count').innerHTML=n===null?'Pick a date':n>0?`<div class="disp" style="font-size:28px;line-height:1">${n}</div>days to go`:n===0?'Today! 🎒':'Trip started 🌴';
+}
+function plan(){
+  const d=S.days[S.day],done=d.s.filter(x=>x.done).length,sum=d.s.reduce((a,x)=>a+x.$,0);
+  const sorted=d.s.map((x,i)=>[x,i]).sort((a,b)=>a[0].t.localeCompare(b[0].t));
+  return `<div class="days">${S.days.map((x,i)=>`<button class="day" data-day="${i}" aria-pressed="${i==S.day}"><b>Day ${i+1}</b>${esc(dateOf(i))}</button>`).join('')}<button class="day add" id="addday"><b>+</b>Add day</button></div>
+  <div class="dayhead"><div><h2>${esc(d.n)}</h2><span class="mute">${done} of ${d.s.length} stops done · ${inr(sum)} today</span></div>
+  <span><button class="btn ghost" id="rename">Rename</button> ${S.days.length>1?'<button class="btn ghost" id="delday">Delete day</button>':''}</span></div>
+  ${d.s.length?`<ol class="tl">${sorted.map(([x,i])=>`<li class="stop${x.done?' done':''}" style="--cc:${cv(x.c)}"><button class="dot" data-done="${i}" aria-label="Mark ${esc(x.w)} as ${x.done?'not done':'done'}">${x.done?'✓':CATS[x.c][1]}</button><div class="sc"><div><div class="t">${esc(x.w)}</div><div class="m">${esc(x.t)} · ${CATS[x.c][0]}</div></div><span class="cost">${x.$?inr(x.$):'Free'}</span><button class="x" data-del="${i}" aria-label="Remove ${esc(x.w)}">✕</button></div></li>`).join('')}</ol>`:'<p class="mute">Nothing planned yet. Add your first stop below.</p>'}
+  <div class="form"><input id="ft" type="time" value="10:00" aria-label="Time"><input id="fw" placeholder="What's the plan?" aria-label="Activity"><select id="fc" aria-label="Category">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[1]} ${v[0]}</option>`).join('')}</select><input id="f$" type="number" min="0" placeholder="Cost ₹" aria-label="Cost"><button class="btn" id="addstop">Add stop</button></div>`;
+}
+function money(){
+  const T=total(),B=S.budget||0,pct=B?Math.min(T/B*100,100):0,over=B&&T>B;
+  const by={};Object.keys(CATS).forEach(k=>by[k]=0);S.days.forEach(d=>d.s.forEach(x=>by[x.c]+=x.$));
+  const mx=Math.max(...Object.values(by),1),dm=Math.max(...S.days.map(d=>d.s.reduce((a,x)=>a+x.$,0)),1);
+  return `<div class="panel"><span class="mute">Planned spend</span><div class="big">${inr(T)}</div>
+  <div class="track"><div class="fill${over?' over':''}" style="width:${pct}%"></div><span class="plane" style="left:${Math.max(pct,3)}%">✈️</span></div>
+  <div class="mute">${B?(over?`You're ${inr(T-B)} over your ${inr(B)} budget.`:`${inr(B-T)} left of ${inr(B)}.`):'Set a budget at the top to track it.'}</div>
+  ${over?'<div class="note">Over budget. Trim a stay or swap a paid activity for a free one.</div>':''}</div>
+  <div class="grid2"><div class="panel"><b>Per person</b><div class="big" style="font-size:34px">${inr(T/S.ppl)}</div><span class="mute">${S.ppl} traveller${S.ppl>1?'s':''} · ${inr(T/S.ppl/S.days.length)}/day</span></div>
+  <div class="panel"><b>Priciest day</b><div class="big" style="font-size:34px">Day ${S.days.map(d=>d.s.reduce((a,x)=>a+x.$,0)).indexOf(dm)+1}</div><span class="mute">${inr(dm)}</span></div></div>
+  <div class="panel"><b>Where the money goes</b>${Object.entries(by).map(([k,v])=>`<div class="row" style="--cc:${cv(k)}"><span class="n">${CATS[k][1]} ${CATS[k][0]}</span><span class="bar"><i style="width:${v/mx*100}%"></i></span><span class="v">${inr(v)}</span></div>`).join('')}</div>
+  <div class="panel"><b>Day by day</b>${S.days.map((d,i)=>{const v=d.s.reduce((a,x)=>a+x.$,0);return `<div class="row" style="--cc:var(--travel)"><span class="n">Day ${i+1}</span><span class="bar"><i style="width:${v/dm*100}%"></i></span><span class="v">${inr(v)}</span></div>`}).join('')}</div>`;
+}
+function pack(){
+  const n=S.pack.filter(p=>p[1]).length;
+  return `<div class="panel"><div class="disp" style="font-size:24px;font-weight:800">${n} of ${S.pack.length} packed</div>
+  <div class="track" style="margin:12px 0"><div class="fill" style="width:${S.pack.length?n/S.pack.length*100:0}%"></div></div>
+  ${S.pack.map((p,i)=>`<label class="item${p[1]?' on':''}"><input type="checkbox" data-pk="${i}" ${p[1]?'checked':''}><span>${esc(p[0])}</span><button class="x" data-pdel="${i}" aria-label="Remove ${esc(p[0])}">✕</button></label>`).join('')||'<p class="mute">Your list is empty. Add what you need to bring.</p>'}
+  <div class="pk"><input id="pn" placeholder="Add an item" aria-label="New packing item"><button class="btn" id="padd">Add item</button></div></div>`;
+}
+function draw(){
+  head();
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
+  $('view').innerHTML=S.tab==='plan'?plan():S.tab==='money'?money():pack();
+  save();
+}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.t;draw()}};
+$('title').oninput=e=>{S.title=e.target.value;save()};
+$('start').onchange=e=>{S.start=e.target.value;draw()};
+$('budget').onchange=e=>{S.budget=Math.max(0,+e.target.value||0);draw()};
+$('ppl').onchange=e=>{S.ppl=Math.min(30,Math.max(1,+e.target.value||1));draw()};
+$('reset').onclick=()=>{if($('reset').dataset.s){S=sample();$('reset').dataset.s='';$('reset').textContent='Reset to sample trip';draw()}else{$('reset').dataset.s=1;$('reset').textContent='Tap again to erase your trip';setTimeout(()=>{$('reset').dataset.s='';$('reset').textContent='Reset to sample trip'},3000)}};
+$('view').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;const d=S.days[S.day];
+  if(t.dataset.day!==undefined)S.day=+t.dataset.day;
+  else if(t.id==='addday'){S.days.push({n:'New day',s:[]});S.day=S.days.length-1}
+  else if(t.id==='delday'){if(t.dataset.s){S.days.splice(S.day,1);S.day=Math.max(0,S.day-1)}else{t.dataset.s=1;t.textContent='Tap again to delete';return}}
+  else if(t.id==='rename'){const n=prompt?null:null;const h=document.querySelector('.dayhead h2');h.contentEditable=true;h.focus();h.onblur=()=>{d.n=h.textContent.trim()||'Untitled day';draw()};h.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();h.blur()}};return}
+  else if(t.dataset.done!==undefined)d.s[+t.dataset.done].done=!d.s[+t.dataset.done].done;
+  else if(t.dataset.del!==undefined)d.s.splice(+t.dataset.del,1);
+  else if(t.id==='addstop'){const w=$('fw').value.trim();if(!w){$('fw').focus();return}d.s.push({t:$('ft').value||'09:00',w,c:$('fc').value,$:Math.max(0,+$('f$').value||0)})}
+  else if(t.id==='padd'){const v=$('pn').value.trim();if(v)S.pack.push([v,0])}
+  else if(t.dataset.pdel!==undefined){e.preventDefault();S.pack.splice(+t.dataset.pdel,1)}
+  else return;
+  draw();
+};
+$('view').onchange=e=>{if(e.target.dataset.pk!==undefined){S.pack[+e.target.dataset.pk][1]=e.target.checked?1:0;draw()}};
+$('view').onkeydown=e=>{if(e.key==='Enter'){if(e.target.id==='fw')$('addstop').click();if(e.target.id==='pn')$('padd').click()}};
+draw();
+</script>
+</body>
+</html>
