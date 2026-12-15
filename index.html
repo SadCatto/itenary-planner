@@ -67,17 +67,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:640px){.form{grid-template-columns:1fr 1fr}.form input:nth-child(2){grid-column:1/-1;order:-1}.grid2{grid-template-columns:1fr}.count{margin-left:0}}
 .trips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .trips select{flex:1;min-width:160px;font:700 16px "DM Sans",sans-serif;border:2px solid var(--line);border-radius:14px;padding:10px;background:var(--card);color:var(--ink)}
-.sync{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:12px}.sync summary{cursor:pointer;font-weight:700}.sync .f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.sync input{font:500 15px "DM Sans",sans-serif;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--bg);color:var(--ink);width:100%;min-width:0}.sync .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.sync ol{margin:10px 0 0;padding-left:20px;font-size:14px;color:var(--mute)}.sync code{font-size:12px;word-break:break-all}@media(max-width:640px){.sync .f{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="trips" id="trips"></div>
-  <details class="sync"><summary id="syncsum">☁️ Cloud sync: off</summary>
-    <div class="f"><input id="dburl" placeholder="Firebase database URL (https://…)" aria-label="Firebase database URL"><input id="dbcode" placeholder="Sync code (make up a long one)" aria-label="Sync code"></div>
-    <div class="acts"><button class="btn" id="syncsave">Connect and sync</button><button class="btn ghost" id="syncoff">Turn off</button><span class="mute" id="syncmsg"></span></div>
-    <ol><li>Create a free project at console.firebase.google.com, then Build → Realtime Database → Create database.</li><li>Open the Rules tab and paste: <code>{"rules":{"trips":{"$code":{".read":true,".write":true}}}}</code> then Publish.</li><li>Paste the database URL above, add a sync code, and use the same two values on every device. Anyone with your code can view and edit your trips, so keep it long and private.</li></ol></details>
+  <p class="mute" id="syncsum" style="margin:-4px 2px 10px"></p>
   <header class="hero">
     <input id="title" aria-label="Trip name" maxlength="40">
     <div class="facts">
@@ -96,55 +92,61 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <p style="text-align:center;margin-top:24px"><button class="btn ghost" id="reset">Reset to sample trip</button></p>
 </div>
 <script>
+/* ===== PASTE YOUR FIREBASE REALTIME DATABASE URL HERE ===== */
+const CONFIG={DB_URL:'https://itenary-planner-a05ac-default-rtdb.firebaseio.com'};
+/* ========================================================== */
 const CATS={stay:['Stay','🏨'],food:['Food','🍛'],sights:['Sights','🏖️'],travel:['Travel','🚌'],fun:['Fun','🎉']};
 const sample=()=>({title:'Goa with the gang',start:new Date(Date.now()+12*864e5).toISOString().slice(0,10),budget:40000,ppl:4,day:0,tab:'plan',
 days:[
-{n:'Arrival & Baga vibes',s:[{t:'09:00',w:'Train to Madgaon',c:'travel','₹':3200},{t:'13:00',w:'Check in at beach hostel',c:'stay','₹':4500},{t:'14:30',w:'Fish thali lunch',c:'food','₹':1400},{t:'17:30',w:'Baga Beach sunset',c:'sights','₹':0},{t:'21:00',w:'Shack dinner & music',c:'fun','₹':2200}]},
-{n:'North Goa forts',s:[{t:'08:30',w:'Scooter rental',c:'travel','₹':1600},{t:'10:00',w:'Aguada Fort',c:'sights','₹':300},{t:'13:00',w:'Pao bhaji at Anjuna',c:'food','₹':900},{t:'16:00',w:'Chapora Fort at golden hour',c:'sights','₹':0},{t:'20:00',w:'Flea market stroll',c:'fun','₹':1500}]},
-{n:'Old Goa & chill',s:[{t:'09:30',w:'Basilica of Bom Jesus',c:'sights','₹':0},{t:'12:30',w:'Café lunch in Panjim',c:'food','₹':1800},{t:'16:00',w:'River cruise',c:'fun','₹':2400},{t:'19:30',w:'Goan seafood feast',c:'food','₹':3200}]},
-{n:'South Goa & home',s:[{t:'08:00',w:'Palolem Beach kayaking',c:'fun','₹':2000},{t:'12:00',w:'Beach brunch',c:'food','₹':1500},{t:'16:00',w:'Train home',c:'travel','₹':3200}]}],
+{n:'Arrival & Baga vibes',s:[{t:'09:00',w:'Train to Madgaon',c:'travel',$:3200},{t:'13:00',w:'Check in at beach hostel',c:'stay',$:4500},{t:'14:30',w:'Fish thali lunch',c:'food',$:1400},{t:'17:30',w:'Baga Beach sunset',c:'sights',$:0},{t:'21:00',w:'Shack dinner & music',c:'fun',$:2200}]},
+{n:'North Goa forts',s:[{t:'08:30',w:'Scooter rental',c:'travel',$:1600},{t:'10:00',w:'Aguada Fort',c:'sights',$:300},{t:'13:00',w:'Pao bhaji at Anjuna',c:'food',$:900},{t:'16:00',w:'Chapora Fort at golden hour',c:'sights',$:0},{t:'20:00',w:'Flea market stroll',c:'fun',$:1500}]},
+{n:'Old Goa & chill',s:[{t:'09:30',w:'Basilica of Bom Jesus',c:'sights',$:0},{t:'12:30',w:'Café lunch in Panjim',c:'food',$:1800},{t:'16:00',w:'River cruise',c:'fun',$:2400},{t:'19:30',w:'Goan seafood feast',c:'food',$:3200}]},
+{n:'South Goa & home',s:[{t:'08:00',w:'Palolem Beach kayaking',c:'fun',$:2000},{t:'12:00',w:'Beach brunch',c:'food',$:1500},{t:'16:00',w:'Train home',c:'travel',$:3200}]}],
 pack:[['Sunscreen',0],['Power bank',0],['Swimwear',0],['Flip-flops',0],['Valid ID',0],['Train tickets',0],['Sunglasses',0]]});
 const newTrip=()=>({title:'New trip',start:'',budget:0,ppl:1,day:0,tab:'plan',days:[{n:'Day one',s:[]}],pack:[]});
 let ALL;try{ALL=JSON.parse(localStorage.getItem('wp2')||localStorage.getItem('wp1'))}catch(e){}
+const hadCache=!!(ALL&&(ALL.trips||ALL.days));
 if(ALL&&ALL.days)ALL={trips:[ALL],cur:0};
 if(!ALL||!Array.isArray(ALL.trips)||!ALL.trips.length)ALL={trips:[sample()],cur:0};
 ALL.cur=Math.min(Math.max(+ALL.cur||0,0),ALL.trips.length-1);
 let S=ALL.trips[ALL.cur];
-const save=()=>{ALL.updated=Date.now();try{localStorage.setItem('wp2',JSON.stringify(ALL))}catch(e){}push()};
-const el=id=>document.getElementById(id);
+const normT=t=>{t.days=Array.isArray(t.days)&&t.days.length?t.days:[{n:'Day one',s:[]}];t.days.forEach(d=>{d.s=d.s||[]});t.pack=t.pack||[];t.day=Math.min(t.day||0,t.days.length-1);return t};
+ALL.trips.forEach(normT);
+const cache=()=>{try{localStorage.setItem('wp2',JSON.stringify(ALL))}catch(e){}};
+const save=()=>{cache();setDirty(true);push()};
+const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const cv=c=>`var(--${c})`;
-const amt=x=>+(x['₹']??x['$']??0);
-const total=()=>S.days.reduce((a,d)=>a+d.s.reduce((b,x)=>b+amt(x),0),0);
+const total=()=>S.days.reduce((a,d)=>a+d.s.reduce((b,x)=>b+x.$,0),0);
 function dateOf(i){if(!S.start)return'';const d=new Date(S.start+'T00:00');d.setDate(d.getDate()+i);return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
 function head(){
-  el('trips').innerHTML=`<select aria-label="Choose trip">${ALL.trips.map((t,i)=>`<option value="${i}"${i===ALL.cur?' selected':''}>${esc(t.title||'Untitled trip')}</option>`).join('')}</select><button class="btn" id="newtrip">+ New trip</button><button class="btn ghost" id="duptrip">Copy</button>${ALL.trips.length>1?'<button class="btn ghost" id="deltrip">Delete</button>':''}`;
-  el('title').value=S.title;el('start').value=S.start;el('budget').value=S.budget;el('ppl').value=S.ppl;
+  $('trips').innerHTML=`<select aria-label="Choose trip">${ALL.trips.map((t,i)=>`<option value="${i}"${i===ALL.cur?' selected':''}>${esc(t.title||'Untitled trip')}</option>`).join('')}</select><button class="btn" id="newtrip">+ New trip</button><button class="btn ghost" id="duptrip">Copy</button>${ALL.trips.length>1?'<button class="btn ghost" id="deltrip">Delete</button>':''}`;
+  $('title').value=S.title;$('start').value=S.start;$('budget').value=S.budget;$('ppl').value=S.ppl;
   const n=S.start?Math.ceil((new Date(S.start+'T00:00')-new Date())/864e5):null;
-  el('count').innerHTML=n===null?'Pick a date':n>0?`<div class="disp" style="font-size:28px;line-height:1">${n}</div>days to go`:n===0?'Today! 🎒':'Trip started 🌴';
+  $('count').innerHTML=n===null?'Pick a date':n>0?`<div class="disp" style="font-size:28px;line-height:1">${n}</div>days to go`:n===0?'Today! 🎒':'Trip started 🌴';
 }
 function plan(){
-  const d=S.days[S.day],done=d.s.filter(x=>x.done).length,sum=d.s.reduce((a,x)=>a+amt(x),0);
+  const d=S.days[S.day],done=d.s.filter(x=>x.done).length,sum=d.s.reduce((a,x)=>a+x.$,0);
   const sorted=d.s.map((x,i)=>[x,i]).sort((a,b)=>a[0].t.localeCompare(b[0].t));
   return `<div class="days">${S.days.map((x,i)=>`<button class="day" data-day="${i}" aria-pressed="${i==S.day}"><b>Day ${i+1}</b>${esc(dateOf(i))}</button>`).join('')}<button class="day add" id="addday"><b>+</b>Add day</button></div>
   <div class="dayhead"><div><h2>${esc(d.n)}</h2><span class="mute">${done} of ${d.s.length} stops done · ${inr(sum)} today</span></div>
   <span><button class="btn ghost" id="rename">Rename</button> ${S.days.length>1?'<button class="btn ghost" id="delday">Delete day</button>':''}</span></div>
-  ${d.s.length?`<ol class="tl">${sorted.map(([x,i])=>`<li class="stop${x.done?' done':''}" style="--cc:${cv(x.c)}"><button class="dot" data-done="${i}" aria-label="Mark ${esc(x.w)} as ${x.done?'not done':'done'}">${x.done?'✓':CATS[x.c][1]}</button><div class="sc"><div><div class="t">${esc(x.w)}</div><div class="m">${esc(x.t)} · ${CATS[x.c][0]}</div></div><span class="cost">${amt(x)?inr(amt(x)):'Free'}</span><button class="x" data-del="${i}" aria-label="Remove ${esc(x.w)}">✕</button></div></li>`).join('')}</ol>`:'<p class="mute">Nothing planned yet. Add your first stop below.</p>'}
-  <div class="form"><input id="ft" type="time" value="10:00" aria-label="Time"><input id="fw" placeholder="What's the plan?" aria-label="Activity"><select id="fc" aria-label="Category">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[1]} ${v[0]}</option>`).join('')}</select><input id="f₹" type="number" min="0" placeholder="Cost ₹" aria-label="Cost"><button class="btn" id="addstop">Add stop</button></div>`;
+  ${d.s.length?`<ol class="tl">${sorted.map(([x,i])=>`<li class="stop${x.done?' done':''}" style="--cc:${cv(x.c)}"><button class="dot" data-done="${i}" aria-label="Mark ${esc(x.w)} as ${x.done?'not done':'done'}">${x.done?'✓':CATS[x.c][1]}</button><div class="sc"><div><div class="t">${esc(x.w)}</div><div class="m">${esc(x.t)} · ${CATS[x.c][0]}</div></div><span class="cost">${x.$?inr(x.$):'Free'}</span><button class="x" data-del="${i}" aria-label="Remove ${esc(x.w)}">✕</button></div></li>`).join('')}</ol>`:'<p class="mute">Nothing planned yet. Add your first stop below.</p>'}
+  <div class="form"><input id="ft" type="time" value="10:00" aria-label="Time"><input id="fw" placeholder="What's the plan?" aria-label="Activity"><select id="fc" aria-label="Category">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[1]} ${v[0]}</option>`).join('')}</select><input id="f$" type="number" min="0" placeholder="Cost ₹" aria-label="Cost"><button class="btn" id="addstop">Add stop</button></div>`;
 }
 function money(){
   const T=total(),B=S.budget||0,pct=B?Math.min(T/B*100,100):0,over=B&&T>B;
-  const by={};Object.keys(CATS).forEach(k=>by[k]=0);S.days.forEach(d=>d.s.forEach(x=>by[x.c]+=amt(x)));
-  const mx=Math.max(...Object.values(by),1),dm=Math.max(...S.days.map(d=>d.s.reduce((a,x)=>a+amt(x),0)),1);
+  const by={};Object.keys(CATS).forEach(k=>by[k]=0);S.days.forEach(d=>d.s.forEach(x=>by[x.c]+=x.$));
+  const mx=Math.max(...Object.values(by),1),dm=Math.max(...S.days.map(d=>d.s.reduce((a,x)=>a+x.$,0)),1);
   return `<div class="panel"><span class="mute">Planned spend</span><div class="big">${inr(T)}</div>
   <div class="track"><div class="fill${over?' over':''}" style="width:${pct}%"></div><span class="plane" style="left:${Math.max(pct,3)}%">✈️</span></div>
   <div class="mute">${B?(over?`You're ${inr(T-B)} over your ${inr(B)} budget.`:`${inr(B-T)} left of ${inr(B)}.`):'Set a budget at the top to track it.'}</div>
   ${over?'<div class="note">Over budget. Trim a stay or swap a paid activity for a free one.</div>':''}</div>
   <div class="grid2"><div class="panel"><b>Per person</b><div class="big" style="font-size:34px">${inr(T/S.ppl)}</div><span class="mute">${S.ppl} traveller${S.ppl>1?'s':''} · ${inr(T/S.ppl/S.days.length)}/day</span></div>
-  <div class="panel"><b>Priciest day</b><div class="big" style="font-size:34px">Day ${S.days.map(d=>d.s.reduce((a,x)=>a+amt(x),0)).indexOf(dm)+1}</div><span class="mute">${inr(dm)}</span></div></div>
+  <div class="panel"><b>Priciest day</b><div class="big" style="font-size:34px">Day ${S.days.map(d=>d.s.reduce((a,x)=>a+x.$,0)).indexOf(dm)+1}</div><span class="mute">${inr(dm)}</span></div></div>
   <div class="panel"><b>Where the money goes</b>${Object.entries(by).map(([k,v])=>`<div class="row" style="--cc:${cv(k)}"><span class="n">${CATS[k][1]} ${CATS[k][0]}</span><span class="bar"><i style="width:${v/mx*100}%"></i></span><span class="v">${inr(v)}</span></div>`).join('')}</div>
-  <div class="panel"><b>Day by day</b>${S.days.map((d,i)=>{const v=d.s.reduce((a,x)=>a+amt(x),0);return `<div class="row" style="--cc:var(--travel)"><span class="n">Day ${i+1}</span><span class="bar"><i style="width:${v/dm*100}%"></i></span><span class="v">${inr(v)}</span></div>`}).join('')}</div>`;
+  <div class="panel"><b>Day by day</b>${S.days.map((d,i)=>{const v=d.s.reduce((a,x)=>a+x.$,0);return `<div class="row" style="--cc:var(--travel)"><span class="n">Day ${i+1}</span><span class="bar"><i style="width:${v/dm*100}%"></i></span><span class="v">${inr(v)}</span></div>`}).join('')}</div>`;
 }
 function pack(){
   const n=S.pack.filter(p=>p[1]).length;
@@ -153,19 +155,19 @@ function pack(){
   ${S.pack.map((p,i)=>`<label class="item${p[1]?' on':''}"><input type="checkbox" data-pk="${i}" ${p[1]?'checked':''}><span>${esc(p[0])}</span><button class="x" data-pdel="${i}" aria-label="Remove ${esc(p[0])}">✕</button></label>`).join('')||'<p class="mute">Your list is empty. Add what you need to bring.</p>'}
   <div class="pk"><input id="pn" placeholder="Add an item" aria-label="New packing item"><button class="btn" id="padd">Add item</button></div></div>`;
 }
-function draw(){
+function draw(user=true){
   head();
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
-  el('view').innerHTML=S.tab==='plan'?plan():S.tab==='money'?money():pack();
-  save();
+  $('view').innerHTML=S.tab==='plan'?plan():S.tab==='money'?money():pack();
+  if(user)save();else cache();
 }
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.t;draw()}};
-el('title').oninput=e=>{S.title=e.target.value;const o=el('trips').querySelector('option:checked');if(o)o.textContent=S.title||'Untitled trip';save()};
-el('start').onchange=e=>{S.start=e.target.value;draw()};
-el('budget').onchange=e=>{S.budget=Math.max(0,+e.target.value||0);draw()};
-el('ppl').onchange=e=>{S.ppl=Math.min(30,Math.max(1,+e.target.value||1));draw()};
-el('reset').onclick=()=>{if(el('reset').dataset.s){S=ALL.trips[ALL.cur]=sample();el('reset').dataset.s='';el('reset').textContent='Reset to sample trip';draw()}else{el('reset').dataset.s=1;el('reset').textContent='Tap again to erase your trip';setTimeout(()=>{el('reset').dataset.s='';el('reset').textContent='Reset to sample trip'},3000)}};
-el('view').onclick=e=>{
+$('title').oninput=e=>{S.title=e.target.value;const o=$('trips').querySelector('option:checked');if(o)o.textContent=S.title||'Untitled trip';save()};
+$('start').onchange=e=>{S.start=e.target.value;draw()};
+$('budget').onchange=e=>{S.budget=Math.max(0,+e.target.value||0);draw()};
+$('ppl').onchange=e=>{S.ppl=Math.min(30,Math.max(1,+e.target.value||1));draw()};
+$('reset').onclick=()=>{if($('reset').dataset.s){S=ALL.trips[ALL.cur]=sample();$('reset').dataset.s='';$('reset').textContent='Reset to sample trip';draw()}else{$('reset').dataset.s=1;$('reset').textContent='Tap again to erase your trip';setTimeout(()=>{$('reset').dataset.s='';$('reset').textContent='Reset to sample trip'},3000)}};
+$('view').onclick=e=>{
   const t=e.target.closest('button');if(!t)return;const d=S.days[S.day];
   if(t.dataset.day!==undefined)S.day=+t.dataset.day;
   else if(t.id==='addday'){S.days.push({n:'New day',s:[]});S.day=S.days.length-1}
@@ -173,31 +175,52 @@ el('view').onclick=e=>{
   else if(t.id==='rename'){const n=prompt?null:null;const h=document.querySelector('.dayhead h2');h.contentEditable=true;h.focus();h.onblur=()=>{d.n=h.textContent.trim()||'Untitled day';draw()};h.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();h.blur()}};return}
   else if(t.dataset.done!==undefined)d.s[+t.dataset.done].done=!d.s[+t.dataset.done].done;
   else if(t.dataset.del!==undefined)d.s.splice(+t.dataset.del,1);
-  else if(t.id==='addstop'){const w=el('fw').value.trim();if(!w){el('fw').focus();return}d.s.push({t:el('ft').value||'09:00',w,c:el('fc').value,'₹':Math.max(0,+el('f₹').value||0)})}
-  else if(t.id==='padd'){const v=el('pn').value.trim();if(v)S.pack.push([v,0])}
+  else if(t.id==='addstop'){const w=$('fw').value.trim();if(!w){$('fw').focus();return}d.s.push({t:$('ft').value||'09:00',w,c:$('fc').value,$:Math.max(0,+$('f$').value||0)})}
+  else if(t.id==='padd'){const v=$('pn').value.trim();if(v)S.pack.push([v,0])}
   else if(t.dataset.pdel!==undefined){e.preventDefault();S.pack.splice(+t.dataset.pdel,1)}
   else return;
   draw();
 };
-el('view').onchange=e=>{if(e.target.dataset.pk!==undefined){S.pack[+e.target.dataset.pk][1]=e.target.checked?1:0;draw()}};
-el('view').onkeydown=e=>{if(e.key==='Enter'){if(e.target.id==='fw')el('addstop').click();if(e.target.id==='pn')el('padd').click()}};
-el('trips').onchange=e=>{if(e.target.tagName==='SELECT'){ALL.cur=+e.target.value;S=ALL.trips[ALL.cur];draw()}};
-el('trips').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+$('view').onchange=e=>{if(e.target.dataset.pk!==undefined){S.pack[+e.target.dataset.pk][1]=e.target.checked?1:0;draw()}};
+$('view').onkeydown=e=>{if(e.key==='Enter'){if(e.target.id==='fw')$('addstop').click();if(e.target.id==='pn')$('padd').click()}};
+$('trips').onchange=e=>{if(e.target.tagName==='SELECT'){ALL.cur=+e.target.value;S=ALL.trips[ALL.cur];draw()}};
+$('trips').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='newtrip'){ALL.trips.push(newTrip());ALL.cur=ALL.trips.length-1}
   else if(b.id==='duptrip'){const c=JSON.parse(JSON.stringify(S));c.title=(S.title||'Trip')+' (copy)';ALL.trips.push(c);ALL.cur=ALL.trips.length-1}
   else if(b.id==='deltrip'){if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.s='';b.textContent='Delete'},3000);return}ALL.trips.splice(ALL.cur,1);ALL.cur=Math.max(0,ALL.cur-1)}
   else return;
   S=ALL.trips[ALL.cur];draw()};
-let CFG={};try{CFG=JSON.parse(localStorage.getItem('wpcfg'))||{}}catch(e){}
-let pt;
-const dbu=()=>CFG.url&&CFG.code?CFG.url.replace(/\/+$/,'')+'/trips/'+encodeURIComponent(CFG.code)+'.json':'';
-const msg=t=>{el('syncmsg').textContent=t;el('syncsum').textContent=dbu()?'☁️ Cloud sync: on'+(t?' · '+t:''):'☁️ Cloud sync: off'};
-function push(){if(!dbu())return;clearTimeout(pt);pt=setTimeout(async()=>{try{const r=await fetch(dbu(),{method:'PUT',body:JSON.stringify(ALL)});if(!r.ok)throw 0;msg('saved '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}))}catch(e){msg('couldn’t save, check the URL and rules')}},1200)}
-async function pull(){if(!dbu())return;try{const r=await fetch(dbu());if(!r.ok)throw 0;const c=await r.json();if(c&&Array.isArray(c.trips)&&c.trips.length&&(c.updated||0)>(ALL.updated||0)){ALL=c;ALL.cur=Math.min(Math.max(+ALL.cur||0,0),ALL.trips.length-1);S=ALL.trips[ALL.cur];draw();msg('loaded from cloud')}else push()}catch(e){msg('couldn’t reach the cloud, check the URL and rules')}}
-el('dburl').value=CFG.url||'';el('dbcode').value=CFG.code||'';
-el('syncsave').onclick=()=>{const u=el('dburl').value.trim(),c=el('dbcode').value.trim();if(!/^https:\/\//.test(u)||!c){el('syncmsg').textContent='Add the https:// URL and a sync code';return}CFG={url:u,code:c};try{localStorage.setItem('wpcfg',JSON.stringify(CFG))}catch(e){}pull()};
-el('syncoff').onclick=()=>{CFG={};try{localStorage.removeItem('wpcfg')}catch(e){}el('dburl').value='';el('dbcode').value='';msg('')};
-draw();msg('');pull();
+let synced=false,ver=0,pt;
+const ready=()=>CONFIG.DB_URL&&!/YOUR-/.test(CONFIG.DB_URL);
+const dbu=()=>CONFIG.DB_URL.replace(/\/+$/,'')+'/wanderplan.json';
+const msg=t=>{$('syncsum').textContent=t};
+const isDirty=()=>{try{return localStorage.getItem('wpdirty')==='1'}catch(e){return false}};
+const setDirty=f=>{try{f?localStorage.setItem('wpdirty','1'):localStorage.removeItem('wpdirty')}catch(e){}};
+const hm=()=>new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+function push(){if(!ready())return;ver++;clearTimeout(pt);pt=setTimeout(send,900)}
+async function send(){
+  if(!ready())return;
+  if(!synced){msg('☁️ Offline. Changes are saved on this device and will sync later.');return pull()}
+  const v=ver;
+  try{const r=await fetch(dbu(),{method:'PUT',body:JSON.stringify(ALL)});if(!r.ok)throw 0;if(v===ver)setDirty(false);msg('☁️ Synced at '+hm())}
+  catch(e){msg('☁️ Couldn’t save to the cloud. Will retry.')}
+}
+async function pull(){
+  if(!ready())return;
+  try{
+    const r=await fetch(dbu(),{cache:'no-store'});if(!r.ok)throw 0;
+    const c=await r.json();synced=true;
+    if(c&&Array.isArray(c.trips)&&c.trips.length&&!isDirty()){
+      const keep=ALL.cur;ALL=c;ALL.trips.forEach(normT);ALL.cur=Math.min(Math.max(+keep||0,0),ALL.trips.length-1);S=ALL.trips[ALL.cur];
+      draw(false);msg('☁️ Synced at '+hm());
+    }else{await send()}
+  }catch(e){synced=false;msg('☁️ Can’t reach the cloud. Showing the copy saved on this device.')}
+}
+if(!ready()){msg('Local only. Add your Firebase URL in CONFIG at the top of the script to sync.');draw(false)}
+else if(!hadCache){$('view').innerHTML='<p class="mute" style="text-align:center;padding:40px 0">Loading your trips…</p>';pull().then(()=>draw(false))}
+else{draw(false);pull()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+addEventListener('online',()=>pull());
 </script>
 </body>
 </html>
